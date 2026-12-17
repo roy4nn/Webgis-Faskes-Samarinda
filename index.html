@@ -1,0 +1,2104 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+  <meta name="viewport" content="initial-scale=1,user-scalable=no,maximum-scale=1,width=device-width" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>Peta Persebaran dan Analisis Jangkauan Fasilitas Kesehatan (Puskesmas &amp; Rumah Sakit) di Kota Samarinda</title>
+
+  <link rel="stylesheet" href="./resources/ol.css" />
+  <link rel="stylesheet" href="resources/fontawesome-all.min.css" />
+  <link href="resources/photon-geocoder-autocomplete.min.css" rel="stylesheet" />
+  <link rel="stylesheet" href="./resources/ol-layerswitcher.css" />
+  <link rel="stylesheet" href="./resources/qgis2web.css" />
+  <link rel="stylesheet" href="./custom_code/custom.css" />
+
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body, #map {
+      width: 100%;
+      height: 100%;
+      padding: 0;
+      margin: 0;
+      background-color: #0b191d;
+      font-family: "Segoe UI", Arial, sans-serif;
+      overflow: hidden;
+    }
+
+    /* Gaya kontrol OpenLayers */
+    .ol-control > * {
+      background-color: rgba(15, 31, 36, 0.92) !important;
+      color: #ecfdf5 !important;
+      border-radius: 0px;
+    }
+    .ol-attribution a,
+    .gcd-gl-input::placeholder,
+    .search-layer-input-search::placeholder {
+      color: #cbd5e1 !important;
+    }
+    .search-layer-input-search {
+      background-color: rgba(15, 31, 36, 0.94) !important;
+      color: #f8fafc !important;
+    }
+    .ol-control > *:focus,
+    .ol-control > *:hover {
+      background-color: rgba(20, 44, 50, 0.96) !important;
+    }
+    .ol-control {
+      background-color: rgba(16, 185, 129, 0.14) !important;
+      padding: 2px !important;
+    }
+
+    /* Atur atribusi OpenLayers di pojok kanan paling bawah agar tidak bertabrakan dengan kotak koordinat */
+    .ol-attribution {
+      bottom: 6px !important;
+      right: 14px !important;
+      top: auto !important;
+      left: auto !important;
+      font-size: 10.5px !important;
+      background: rgba(11, 25, 29, 0.85) !important;
+      color: #cbd5e1 !important;
+      border: 1px solid rgba(52, 211, 153, 0.18) !important;
+      border-radius: 5px !important;
+      padding: 1px 6px !important;
+    }
+    .ol-attribution a {
+      color: #6ee7b7 !important;
+    }
+
+    /* Geser tombol zoom sedikit ke bawah agar tidak berdempetan dengan tombol atas */
+    .ol-zoom {
+      top: 58px !important;
+      left: 14px !important;
+    }
+
+    /* Sembunyikan skala bawaan yang nyangkut di overlay peta */
+    .ol-overlaycontainer-stopevent .ol-scale-line,
+    .ol-overlaycontainer .ol-scale-line {
+      display: none !important;
+    }
+
+    /* Wadah skala batang khusus di pojok kiri bawah (di bawah panel GPS) */
+    #custom-scale-bar {
+      position: fixed;
+      bottom: 12px;
+      left: 14px;
+      z-index: 1001;
+      background: rgba(11, 25, 29, 0.92);
+      border: 1px solid rgba(52, 211, 153, 0.22);
+      border-radius: 7px;
+      padding: 4px 8px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+      backdrop-filter: blur(6px);
+    }
+    #custom-scale-bar .ol-scale-line {
+      position: static !important;
+      background: transparent !important;
+      padding: 0 !important;
+      margin: 0 !important;
+    }
+    #custom-scale-bar .ol-scale-line-inner {
+      border-color: #a7f3d0 !important;
+      color: #ecfdf5 !important;
+      font-size: 11px !important;
+      font-weight: 700 !important;
+      text-align: center !important;
+    }
+
+    #cursor-coord-box {
+      position: fixed;
+      bottom: 30px;
+      right: 14px;
+      z-index: 999;
+      background: rgba(11, 25, 29, 0.92);
+      color: #e2e8f0;
+      border: 1px solid rgba(52, 211, 153, 0.2);
+      border-radius: 7px;
+      padding: 4px 9px;
+      font-size: 11px;
+      font-weight: 600;
+      backdrop-filter: blur(6px);
+      pointer-events: none;
+    }
+
+    /* Tampilan layer switcher lebih bersih & rapi */
+    .layer-switcher {
+      font-family: "Segoe UI", Arial, sans-serif !important;
+      font-size: 12.5px !important;
+    }
+    .layer-switcher .panel {
+      background: rgba(12, 27, 31, 0.96) !important;
+      color: #f1f5f9 !important;
+      border: 1px solid rgba(52, 211, 153, 0.24) !important;
+      border-radius: 12px !important;
+      padding: 10px 12px !important;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.34) !important;
+      backdrop-filter: blur(8px);
+    }
+    .layer-switcher ul {
+      padding-left: 14px !important;
+    }
+    .layer-switcher li {
+      margin: 4px 0 !important;
+      line-height: 1.45 !important;
+    }
+    .layer-switcher label {
+      margin-left: 5px !important;
+      color: #e2e8f0 !important;
+    }
+
+    /* Panel Legenda Jangkauan & Faskes di Pojok Kanan Bawah */
+    #custom-legend-box {
+      position: fixed;
+      bottom: 60px;
+      right: 14px;
+      z-index: 1000;
+      width: 228px;
+      max-width: calc(100vw - 28px);
+      background: rgba(11, 25, 29, 0.92);
+      color: #f8fafc;
+      border: 1px solid rgba(52, 211, 153, 0.22);
+      border-radius: 12px;
+      padding: 11px 13px;
+      font-size: 12px;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
+      backdrop-filter: blur(8px);
+    }
+    .legend-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-weight: 700;
+      font-size: 12.5px;
+      margin-bottom: 8px;
+    }
+    #legend-toggle-btn {
+      border: none;
+      background: rgba(16, 185, 129, 0.16);
+      color: #a7f3d0;
+      border-radius: 6px;
+      padding: 2px 7px;
+      font-size: 11px;
+      cursor: pointer;
+    }
+    #legend-toggle-btn:hover {
+      background: rgba(16, 185, 129, 0.26);
+    }
+    .legend-group-title {
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: #94a3b8;
+      margin-top: 8px;
+      margin-bottom: 4px;
+    }
+    .legend-group-title:first-child {
+      margin-top: 0;
+    }
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 4px 0;
+      font-size: 12px;
+      color: #e2e8f0;
+    }
+    .legend-swatch {
+      width: 14px;
+      height: 14px;
+      border-radius: 3px;
+      flex-shrink: 0;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+    }
+    .legend-dot {
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      border: 2px solid #ffffff;
+      box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.5);
+    }
+
+    /* Sembunyikan kontrol peta saat masih di mode Lobby atau saat panel Info kanan terbuka */
+    body.lobby-active .map-top-bar,
+    body.lobby-active #gps-route-panel,
+    body.lobby-active #custom-legend-box,
+    body.lobby-active #cursor-coord-box,
+    body.lobby-active #custom-scale-bar,
+    body.lobby-active .ol-control,
+    body.side-info-open #custom-legend-box,
+    body.side-info-open #cursor-coord-box,
+    body.side-info-open .ol-attribution {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .map-top-bar,
+    #gps-route-panel,
+    #custom-legend-box,
+    #cursor-coord-box,
+    #custom-scale-bar,
+    .ol-control,
+    .ol-attribution {
+      transition: opacity 0.4s ease;
+    }
+
+    /* Gradasi gelap-zamrud di sisi kiri saat mode Lobby */
+    #lobbyScrim {
+      position: fixed;
+      inset: 0;
+      z-index: 950;
+      pointer-events: none;
+      background: linear-gradient(
+        90deg,
+        rgba(8, 20, 23, 0.92) 0%,
+        rgba(13, 33, 36, 0.78) 44%,
+        rgba(13, 33, 36, 0.22) 75%,
+        rgba(13, 33, 36, 0.05) 100%
+      );
+      opacity: 1;
+      transition: opacity 0.45s ease;
+    }
+
+    body.map-opened #lobbyScrim,
+    body:not(.lobby-active) #lobbyScrim,
+    body.side-info-open #lobbyScrim {
+      opacity: 0;
+      display: none !important;
+    }
+
+    /* Gradasi halus di sisi kanan saat panel Info terbuka */
+    #rightInfoScrim {
+      position: fixed;
+      inset: 0;
+      z-index: 950;
+      pointer-events: none;
+      background: linear-gradient(
+        270deg,
+        rgba(8, 20, 23, 0.88) 0%,
+        rgba(13, 33, 36, 0.6) 40%,
+        rgba(13, 33, 36, 0.1) 70%,
+        rgba(13, 33, 36, 0) 100%
+      );
+      opacity: 0;
+      transition: opacity 0.45s ease;
+    }
+
+    body.side-info-open #rightInfoScrim {
+      opacity: 1;
+    }
+
+    /* Lapisan Lobby di sisi kiri */
+    #lobbyLayer {
+      position: fixed;
+      inset: 0;
+      z-index: 960;
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      padding: 24px 36px;
+      pointer-events: none;
+      transition: opacity 0.4s ease, visibility 0.4s ease;
+    }
+
+    /* Sembunyikan total kartu beranda saat peta dibuka atau panel Info kanan terbuka */
+    body.map-opened #lobbyLayer,
+    body:not(.lobby-active) #lobbyLayer,
+    body.side-info-open #lobbyLayer {
+      opacity: 0 !important;
+      visibility: hidden !important;
+      pointer-events: none !important;
+      display: none !important;
+    }
+
+    .lobby-stage {
+      display: flex;
+      align-items: stretch;
+      gap: 16px;
+      pointer-events: none;
+      max-width: 100%;
+    }
+
+    .lobby-card {
+      pointer-events: auto;
+      position: relative;
+      width: 100%;
+      max-width: 520px;
+      flex-shrink: 0;
+      background: linear-gradient(160deg, rgba(13, 31, 35, 0.95), rgba(10, 21, 25, 0.95));
+      border: 1px solid rgba(52, 211, 153, 0.25);
+      border-radius: 22px;
+      padding: 24px 26px;
+      text-align: center;
+      color: #ffffff;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.54);
+      backdrop-filter: blur(12px);
+      transform: translateX(0);
+      opacity: 1;
+      transition: transform 0.5s cubic-bezier(0.55, 0.06, 0.68, 0.19), opacity 0.35s ease;
+    }
+
+    body.lobby-leaving .lobby-stage,
+    body.side-info-open .lobby-stage {
+      transform: translateX(-135%) scale(0.96);
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 0.45s cubic-bezier(0.55, 0.06, 0.68, 0.19), opacity 0.3s ease;
+    }
+
+    /* Baris logo Politani + TRGS menyatu dengan kartu gelap-zamrud */
+    .institution-strip {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: rgba(16, 185, 129, 0.08);
+      border: 1px solid rgba(52, 211, 153, 0.24);
+      color: #f8fafc;
+      border-radius: 14px;
+      padding: 10px 14px;
+      margin-bottom: 14px;
+      text-align: left;
+    }
+
+    .logo-pair {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+      background: rgba(255, 255, 255, 0.94);
+      padding: 5px 8px;
+      border-radius: 10px;
+    }
+
+    .logo-politani {
+      height: 38px;
+      width: 38px;
+      object-fit: contain;
+      display: block;
+    }
+
+    .logo-divider {
+      width: 1px;
+      height: 28px;
+      background: #cbd5e1;
+    }
+
+    .logo-trgs {
+      height: 34px;
+      width: auto;
+      max-width: 84px;
+      object-fit: contain;
+      display: block;
+    }
+
+    .institution-text {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .inst-kampus {
+      font-size: 12.5px;
+      font-weight: 800;
+      color: #f8fafc;
+      line-height: 1.25;
+    }
+
+    .inst-prodi {
+      font-size: 11px;
+      font-weight: 600;
+      color: #a7f3d0;
+      line-height: 1.3;
+      margin-top: 2px;
+    }
+
+    .lobby-badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+      background: rgba(16, 185, 129, 0.16);
+      color: #6ee7b7;
+      border: 1px solid rgba(52, 211, 153, 0.3);
+      padding: 4px 13px;
+      border-radius: 999px;
+      margin-bottom: 11px;
+    }
+
+    .lobby-title {
+      font-size: 19.5px;
+      font-weight: 700;
+      line-height: 1.38;
+      letter-spacing: -0.01em;
+      color: #f8fafc;
+      margin-bottom: 10px;
+      text-align: center;
+    }
+
+    .lobby-desc {
+      font-size: 13px;
+      line-height: 1.6;
+      color: #cbd5e1;
+      margin-bottom: 16px;
+      text-align: center;
+    }
+
+    .group-box {
+      width: 100%;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(52, 211, 153, 0.16);
+      border-radius: 14px;
+      padding: 13px 16px;
+      margin-bottom: 16px;
+      text-align: center;
+    }
+
+    .group-title {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      color: #facc15;
+      margin-bottom: 4px;
+      font-weight: 700;
+    }
+
+    .group-name {
+      font-size: 15px;
+      font-weight: 700;
+      line-height: 1.35;
+      color: #f8fafc;
+      margin-bottom: 6px;
+    }
+
+    .members {
+      font-size: 12.5px;
+      line-height: 1.72;
+      color: #e2e8f0;
+    }
+
+    .lobby-actions {
+      display: flex;
+      gap: 10px;
+      align-items: stretch;
+    }
+
+    .open-btn {
+      position: relative;
+      overflow: hidden;
+      flex: 1.35;
+      padding: 14px 18px;
+      border: none;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #10b981, #047857);
+      color: #ffffff;
+      font-size: 15.5px;
+      font-weight: 700;
+      line-height: 1.25;
+      letter-spacing: 0.2px;
+      text-align: center;
+      cursor: pointer;
+      box-shadow: 0 10px 24px rgba(16, 185, 129, 0.34);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .open-btn::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: -100%;
+      width: 60%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.32), transparent);
+      animation: shimmer 3s infinite;
+    }
+
+    @keyframes shimmer {
+      0% { left: -100%; }
+      60%, 100% { left: 150%; }
+    }
+
+    .open-btn:hover {
+      transform: translateY(-2px) scale(1.01);
+      box-shadow: 0 14px 30px rgba(16, 185, 129, 0.48);
+    }
+
+    .open-btn:active {
+      transform: scale(0.98);
+    }
+
+    .side-info-btn {
+      flex: 0.95;
+      padding: 13px 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(250, 204, 21, 0.35);
+      background: rgba(250, 204, 21, 0.08);
+      color: #fde047;
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1.25;
+      cursor: pointer;
+      transition: background 0.2s ease, transform 0.15s ease;
+    }
+
+    .side-info-btn:hover {
+      background: rgba(250, 204, 21, 0.16);
+      transform: translateY(-1px);
+    }
+
+    .side-info-btn.active {
+      background: rgba(250, 204, 21, 0.24);
+      border-color: #fde047;
+      color: #ffffff;
+    }
+
+    /* Bar tombol kiri atas saat di mode Peta */
+    .map-top-bar {
+      position: fixed;
+      top: 14px;
+      left: 14px;
+      z-index: 1001;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    #btn-back-lobby,
+    #btn-map-side-info {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 13px;
+      border-radius: 10px;
+      background: rgba(11, 25, 29, 0.92);
+      color: #f8fafc;
+      border: 1px solid rgba(52, 211, 153, 0.24);
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+      backdrop-filter: blur(8px);
+      transition: transform 0.15s ease, background 0.2s ease, opacity 0.45s ease;
+    }
+
+    #btn-back-lobby:hover,
+    #btn-map-side-info:hover {
+      background: #132b31;
+      transform: translateY(-1px);
+    }
+
+    #btn-map-side-info.active {
+      border-color: #fde047;
+      color: #fef08a;
+    }
+
+    /* Panel Informasi Kajian & Tim di SISI KANAN */
+    .side-drawer {
+      position: fixed;
+      top: 24px;
+      right: 28px;
+      left: auto;
+      bottom: 24px;
+      width: 460px;
+      max-width: calc(100vw - 48px);
+      z-index: 1020;
+      background: linear-gradient(165deg, rgba(13, 31, 35, 0.97), rgba(10, 21, 25, 0.97));
+      color: #f8fafc;
+      border: 1px solid rgba(52, 211, 153, 0.26);
+      border-radius: 20px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.58);
+      backdrop-filter: blur(14px);
+      display: flex;
+      flex-direction: column;
+      opacity: 0;
+      visibility: hidden;
+      transform: translateX(120%);
+      pointer-events: none;
+      transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.32s ease, visibility 0.32s ease;
+    }
+
+    .side-drawer.open {
+      opacity: 1;
+      visibility: visible;
+      transform: translateX(0);
+      pointer-events: auto;
+    }
+
+    .side-drawer-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 15px 18px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .side-drawer-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: #f8fafc;
+    }
+
+    .side-drawer-close {
+      border: none;
+      background: rgba(255, 255, 255, 0.1);
+      color: #f8fafc;
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .side-drawer-close:hover {
+      background: rgba(255, 255, 255, 0.2);
+    }
+
+    .side-tabs {
+      display: flex;
+      gap: 8px;
+      padding: 12px 18px 0;
+    }
+
+    .side-tab-btn {
+      flex: 1;
+      padding: 9px 10px;
+      border-radius: 9px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.04);
+      color: #cbd5e1;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .side-tab-btn.active {
+      background: rgba(16, 185, 129, 0.2);
+      border-color: #10b981;
+      color: #a7f3d0;
+    }
+
+    .side-drawer-body {
+      padding: 14px 18px 18px;
+      overflow-y: auto;
+      font-size: 13px;
+      line-height: 1.58;
+    }
+
+    .side-tab-panel {
+      display: none;
+    }
+
+    .side-tab-panel.active {
+      display: block;
+    }
+
+    .info-row {
+      padding: 9px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .info-row:last-child {
+      border-bottom: none;
+    }
+
+    .info-label {
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: #facc15;
+      margin-bottom: 3px;
+    }
+
+    .info-value {
+      color: #f1f5f9;
+      font-size: 12.8px;
+    }
+
+    .info-list {
+      padding-left: 16px;
+      margin-top: 4px;
+      color: #e2e8f0;
+    }
+
+    .info-list li {
+      margin-bottom: 5px;
+    }
+
+    .numbered-list {
+      list-style: decimal;
+      padding-left: 18px;
+      margin-top: 4px;
+      color: #e2e8f0;
+    }
+
+    .numbered-list li {
+      margin-bottom: 4px;
+    }
+
+    .drawer-logo-strip {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      background: rgba(16, 185, 129, 0.08);
+      border: 1px solid rgba(52, 211, 153, 0.2);
+      border-radius: 12px;
+      padding: 10px 14px;
+      margin-top: 14px;
+    }
+
+    /* Panel GPS & Pencarian Jalur Faskes (Pojok Kiri Bawah, di atas skala batang) */
+    #gps-route-panel {
+      position: fixed;
+      bottom: 54px;
+      left: 14px;
+      right: auto;
+      z-index: 1000;
+      width: 295px;
+      max-width: calc(100vw - 28px);
+      background: rgba(11, 25, 29, 0.92);
+      color: #f8fafc;
+      border: 1px solid rgba(52, 211, 153, 0.22);
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 12.5px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+      backdrop-filter: blur(8px);
+    }
+    .gps-panel-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+      font-weight: 700;
+      font-size: 13px;
+    }
+    #gps-minimize-btn {
+      border: none;
+      background: rgba(16, 185, 129, 0.16);
+      color: #a7f3d0;
+      border-radius: 6px;
+      padding: 2px 8px;
+      font-size: 11.5px;
+      cursor: pointer;
+    }
+    #gps-minimize-btn:hover {
+      background: rgba(16, 185, 129, 0.26);
+    }
+    .gps-row-btn {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+    .gps-btn {
+      flex: 1;
+      padding: 8px 10px;
+      border: none;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.15s ease, opacity 0.2s ease;
+    }
+    .gps-btn:active {
+      transform: scale(0.98);
+    }
+    #btn-gps-locate {
+      background: #10b981;
+      color: #ffffff;
+    }
+    #btn-gps-locate:hover {
+      background: #059669;
+    }
+    #btn-gps-locate.tracking {
+      background: #0284c7;
+    }
+    #btn-gps-reset-view {
+      flex: 0 0 auto;
+      background: rgba(250, 204, 21, 0.16);
+      color: #fde047;
+    }
+    #btn-gps-reset-view:hover {
+      background: rgba(250, 204, 21, 0.26);
+    }
+    #btn-gps-clear {
+      flex: 0 0 auto;
+      background: rgba(255, 255, 255, 0.1);
+      color: #e2e8f0;
+    }
+    #btn-gps-clear:hover {
+      background: rgba(255, 255, 255, 0.18);
+    }
+    .gps-field {
+      margin-bottom: 7px;
+    }
+    .gps-field label {
+      display: block;
+      font-size: 11px;
+      color: #cbd5e1;
+      margin-bottom: 3px;
+      font-weight: 600;
+    }
+    .gps-field select {
+      width: 100%;
+      padding: 6px 8px;
+      border-radius: 7px;
+      border: 1px solid rgba(52, 211, 153, 0.22);
+      background: #13292f;
+      color: #f8fafc;
+      font-size: 12px;
+    }
+    #gps-status-msg {
+      font-size: 11.5px;
+      color: #cbd5e1;
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 8px;
+      padding: 7px 9px;
+      line-height: 1.45;
+    }
+    #gps-route-summary {
+      display: none;
+      margin-top: 8px;
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid rgba(52, 211, 153, 0.4);
+      color: #ecfdf5;
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    @media (max-width: 980px) {
+      .side-drawer {
+        top: 16px;
+        left: 16px;
+        right: 16px;
+        bottom: 16px;
+        width: auto;
+        max-width: none;
+      }
+    }
+
+    @media (max-width: 768px) {
+      #lobbyLayer {
+        padding: 14px;
+        align-items: center;
+        justify-content: center;
+      }
+      .lobby-card {
+        padding: 20px 18px;
+        max-width: 100%;
+      }
+      .lobby-actions {
+        flex-direction: column;
+      }
+      #custom-scale-bar,
+      #cursor-coord-box {
+        display: none;
+      }
+      #custom-legend-box {
+        bottom: 92px;
+        right: 12px;
+        width: 195px;
+      }
+    }
+  </style>
+</head>
+<body class="lobby-active">
+  <!-- Tirai pembuka halus saat halaman dimuat -->
+  <div id="mapRevealCurtain" style="
+    position: fixed;
+    inset: 0;
+    background: #0b191d;
+    z-index: 99999;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    color: #f8fafc;
+    font-family: 'Segoe UI', Arial, sans-serif;
+    transition: opacity 0.65s ease;
+  ">
+    <div style="
+      width: 36px;
+      height: 36px;
+      border: 4px solid rgba(255, 255, 255, 0.16);
+      border-top-color: #10b981;
+      border-radius: 50%;
+      animation: spinMapIntro 0.8s linear infinite;
+    "></div>
+    <div style="font-size: 13px; letter-spacing: 0.4px;">Memuat WebGIS Kota Samarinda...</div>
+  </div>
+
+  <style>
+    @keyframes spinMapIntro {
+      to { transform: rotate(360deg); }
+    }
+  </style>
+
+  <!-- Peta Utama -->
+  <div id="map">
+    <div id="popup" class="ol-popup">
+      <a href="#" id="popup-closer" class="ol-popup-closer"></a>
+      <div id="popup-content"></div>
+    </div>
+  </div>
+
+  <div id="lobbyScrim"></div>
+  <div id="rightInfoScrim"></div>
+
+  <!-- Kartu Lobby di Sisi Kiri -->
+  <div id="lobbyLayer">
+    <div class="lobby-stage">
+      <div class="lobby-card">
+        <div class="institution-strip">
+          <div class="logo-pair">
+            <img src="./logo-politani.Jpeg" alt="Logo Politeknik Pertanian Negeri Samarinda" class="logo-politani" />
+            <span class="logo-divider"></span>
+            <img src="./logo-trgs.jpeg" alt="Logo TRGS" class="logo-trgs" />
+          </div>
+          <div class="institution-text">
+            <div class="inst-kampus">Politeknik Pertanian Negeri Samarinda</div>
+            <div class="inst-prodi">Teknologi Rekayasa Geomatika &amp; Survei</div>
+          </div>
+        </div>
+
+        <div class="lobby-badge">WebGIS Interaktif • Kota Samarinda</div>
+        <h1 class="lobby-title">Peta Persebaran dan Analisis Jangkauan Fasilitas Kesehatan (Puskesmas &amp; Rumah Sakit) di Kota Samarinda</h1>
+        <p class="lobby-desc">
+          Jelajahi persebaran fasilitas kesehatan, zona jangkauan jarak dan waktu tempuh, serta penelusuran rute terdekat dan tercepat secara interaktif.
+        </p>
+
+        <div class="group-box">
+          <div class="group-title">Identitas Kelompok</div>
+          <div class="group-name">Kelompok 8</div>
+          <div class="members">
+            • Ahmad Faturahman (K253600614)<br />
+            • Josephine Mayor (K253600603)<br />
+            • Muhammad Zaki Zaidan Arrayyan (K253600597)
+          </div>
+        </div>
+
+        <div class="lobby-actions">
+          <button id="btnOpenMapAnim" class="open-btn" type="button">Buka Peta →</button>
+          <button id="btnLobbySideInfo" class="side-info-btn" type="button">Info &amp; Identitas ▸</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Panel Informasi Kajian & Tim di SISI KANAN -->
+  <aside id="sideInfoDrawer" class="side-drawer" aria-label="Informasi Kajian dan Tim Penyusun">
+    <div class="side-drawer-header">
+      <span class="side-drawer-title">Informasi Kajian &amp; Tim</span>
+      <button id="btnCloseSideDrawer" class="side-drawer-close" type="button" title="Tutup panel">✕</button>
+    </div>
+
+    <div class="side-tabs">
+      <button class="side-tab-btn active" data-tab="kajian" type="button">Identitas Kajian</button>
+      <button class="side-tab-btn" data-tab="tim" type="button">Tim Penyusun</button>
+    </div>
+
+    <div class="side-drawer-body">
+      <div id="tab-kajian" class="side-tab-panel active">
+        <div class="info-row">
+          <div class="info-label">Judul</div>
+          <div class="info-value">Peta Persebaran dan Analisis Jangkauan Fasilitas Kesehatan (Puskesmas &amp; Rumah Sakit) di Kota Samarinda</div>
+        </div>
+        <div class="info-row">
+          <div class="info-label">Wilayah Kajian</div>
+          <div class="info-value">Kota Samarinda, Kalimantan Timur</div>
+        </div>
+        <div class="info-row">
+          <div class="info-label">Layer &amp; Data</div>
+          <div class="info-value">Batas administrasi Kota Samarinda, jaringan jalan, titik Puskesmas dan Rumah Sakit, serta zona jangkauan jarak (1 km, 3 km, 5 km) dan waktu tempuh (1 menit, 10 menit, 15 menit).</div>
+        </div>
+        <div class="info-row">
+          <div class="info-label">Metode &amp; Fitur</div>
+          <div class="info-value">Analisis jaringan jalan (<i>network analysis</i>) untuk menentukan rute tercepat dan terdekat, lengkap dengan pencarian jalur dari lokasi GPS maupun titik klik pada peta.</div>
+        </div>
+        <div class="info-row">
+          <div class="info-label">Tujuan</div>
+          <ul class="info-list">
+            <li>Memetakan persebaran Puskesmas dan Rumah Sakit di Kota Samarinda.</li>
+            <li>Menganalisis cakupan jangkauan layanan berdasarkan jarak dan waktu tempuh.</li>
+            <li>Membantu pengguna menemukan rute terdekat dan tercepat menuju fasilitas kesehatan.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div id="tab-tim" class="side-tab-panel">
+        <div class="info-row">
+          <div class="info-label">Kelompok</div>
+          <div class="info-value">Kelompok 8</div>
+        </div>
+        <div class="info-row">
+          <div class="info-label">Anggota</div>
+          <ul class="info-list">
+            <li>Ahmad Faturahman (K253600614)</li>
+            <li>Josephine Mayor (K253600603)</li>
+            <li>Muhammad Zaki Zaidan Arrayyan (K253600597)</li>
+          </ul>
+        </div>
+        <div class="info-row">
+          <div class="info-label">Perguruan Tinggi</div>
+          <div class="info-value">Politeknik Pertanian Negeri Samarinda</div>
+        </div>
+        <div class="info-row">
+          <div class="info-label">Program Studi</div>
+          <div class="info-value">Teknologi Rekayasa Geomatika &amp; Survei (TRGS)</div>
+        </div>
+        <div class="info-row">
+          <div class="info-label">Mata Kuliah</div>
+          <div class="info-value">Sistem Informasi Geografis (SIG)</div>
+        </div>
+        <div class="info-row">
+          <div class="info-label">Dosen Pengampu</div>
+          <ol class="numbered-list">
+            <li>Shabri Indra Suryalfihra, S.Kom., M.T.</li>
+            <li>Dr. Feri Fadlin, S.Pd., M.Sc.</li>
+          </ol>
+        </div>
+
+        <div class="drawer-logo-strip">
+          <div class="logo-pair">
+            <img src="./logo-politani.Jpeg" alt="Logo Politeknik Pertanian Negeri Samarinda" class="logo-politani" />
+            <span class="logo-divider"></span>
+            <img src="./logo-trgs.jpeg" alt="Logo TRGS" class="logo-trgs" />
+          </div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Bar Tombol Kiri Atas saat di Mode Peta -->
+  <div class="map-top-bar">
+    <button id="btn-back-lobby" type="button" title="Kembali ke halaman beranda">
+      <span>←</span>
+      <span>Beranda</span>
+    </button>
+    <button id="btn-map-side-info" type="button" title="Buka panel informasi kajian di sebelah kanan">
+      <span>Info Kajian ▸</span>
+    </button>
+  </div>
+
+  <!-- Panel GPS & Jalur Tercepat / Terdekat -->
+  <div id="gps-route-panel">
+    <div class="gps-panel-top">
+      <span>GPS &amp; Jalur Faskes</span>
+      <button id="gps-minimize-btn" type="button">Perkecil</button>
+    </div>
+    <div id="gps-panel-body">
+      <div class="gps-row-btn">
+        <button id="btn-gps-locate" class="gps-btn" type="button">📍 Lokasi Saya</button>
+        <button id="btn-gps-reset-view" class="gps-btn" type="button" title="Kembalikan tampilan ke satu Kota Samarinda">Reset</button>
+        <button id="btn-gps-clear" class="gps-btn" type="button">Hapus</button>
+      </div>
+      <div class="gps-field">
+        <label for="gps-criteria">Kriteria Jalur:</label>
+        <select id="gps-criteria">
+          <option value="fastest">Jalur Tercepat (Waktu Minimum)</option>
+          <option value="nearest">Jalur Terdekat (Jarak Minimum)</option>
+        </select>
+      </div>
+      <div class="gps-field">
+        <label for="gps-faskes-filter">Jenis Faskes:</label>
+        <select id="gps-faskes-filter">
+          <option value="all">Semua Faskes (RS &amp; Puskesmas)</option>
+          <option value="rs">Rumah Sakit Saja</option>
+          <option value="puskesmas">Puskesmas Saja</option>
+        </select>
+      </div>
+      <div class="gps-field">
+        <label for="gps-speed">Asumsi Kecepatan Jalan:</label>
+        <select id="gps-speed">
+          <option value="40">Normal Kota (~40 km/jam)</option>
+          <option value="50">Ambulans / Cepat (~50 km/jam)</option>
+          <option value="25">Padat / Pelan (~25 km/jam)</option>
+        </select>
+      </div>
+      <div id="gps-status-msg">Klik <b>Lokasi Saya</b> untuk memakai GPS, atau klik sembarang titik di peta untuk mencari rute.</div>
+      <div id="gps-route-summary"></div>
+    </div>
+  </div>
+
+  <!-- Wadah Skala Batang Peta -->
+  <div id="custom-scale-bar"></div>
+
+  <!-- Panel Legenda Jangkauan & Faskes -->
+  <div id="custom-legend-box">
+    <div class="legend-header">
+      <span>Legenda Jangkauan</span>
+      <button id="legend-toggle-btn" type="button">Perkecil</button>
+    </div>
+    <div id="legend-body">
+      <div class="legend-group-title">Fasilitas Kesehatan</div>
+      <div class="legend-item">
+        <span class="legend-dot" style="background:#2563eb;"></span>
+        <span>Puskesmas</span>
+      </div>
+      <div class="legend-item">
+        <span class="legend-dot" style="background:#dc2626;"></span>
+        <span>Rumah Sakit</span>
+      </div>
+
+      <div class="legend-group-title">Jangkauan Jarak</div>
+      <div class="legend-item">
+        <span class="legend-swatch" style="background:#2ea86e;"></span>
+        <span>1 km</span>
+      </div>
+      <div class="legend-item">
+        <span class="legend-swatch" style="background:#f5c85c;"></span>
+        <span>3 km</span>
+      </div>
+      <div class="legend-item">
+        <span class="legend-swatch" style="background:#e06262;"></span>
+        <span>5 km</span>
+      </div>
+
+      <div class="legend-group-title">Jangkauan Waktu</div>
+      <div class="legend-item">
+        <span class="legend-swatch" style="background:#2ea86e;"></span>
+        <span>1 menit</span>
+      </div>
+      <div class="legend-item">
+        <span class="legend-swatch" style="background:#f5c85c;"></span>
+        <span>10 menit</span>
+      </div>
+      <div class="legend-item">
+        <span class="legend-swatch" style="background:#e06262;"></span>
+        <span>15 menit</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Koordinat Cursor -->
+  <div id="cursor-coord-box">Koordinat: 117.1436° BT, 0.5022° LS</div>
+
+  <script src="resources/qgis2web_expressions.js"></script>
+  <script src="./resources/functions.js"></script>
+  <script src="./resources/ol.js"></script>
+  <script src="./resources/ol-layerswitcher.js"></script>
+  <script src="resources/photon-geocoder-autocomplete.min.js"></script>
+  <script src="resources/olms.js"></script>
+  <script src="layers/Jangkauan_Waktu_Gabungan_1.js"></script><script src="layers/Jangkauan_Jarak_Gabungan_2.js"></script><script src="layers/Jangkauan_Waktu_Rumah_Sakit_3.js"></script><script src="layers/Jangkauan_Jarak_Rumah_Sakit_4.js"></script><script src="layers/Jangkauan_Waktu_Puskesmas_5.js"></script><script src="layers/Jangkauan_Jarak_Puskesmas_6.js"></script><script src="layers/Batas_Samarinda_7.js"></script><script src="layers/Jalan_8.js"></script><script src="layers/Rumah_Sakit_9.js"></script><script src="layers/Puskesmas_10.js"></script>
+  <script src="styles/Jangkauan_Waktu_Gabungan_1_style.js"></script><script src="styles/Jangkauan_Jarak_Gabungan_2_style.js"></script><script src="styles/Jangkauan_Waktu_Rumah_Sakit_3_style.js"></script><script src="styles/Jangkauan_Jarak_Rumah_Sakit_4_style.js"></script><script src="styles/Jangkauan_Waktu_Puskesmas_5_style.js"></script><script src="styles/Jangkauan_Jarak_Puskesmas_6_style.js"></script><script src="styles/Batas_Samarinda_7_style.js"></script><script src="styles/Jalan_8_style.js"></script><script src="styles/Rumah_Sakit_9_style.js"></script><script src="styles/Puskesmas_10_style.js"></script>
+  <script src="./layers/layers.js" type="text/javascript"></script>
+  <script src="./resources/Autolinker.min.js"></script>
+  <script src="./resources/qgis2web.js"></script>
+  <script src="./custom_code/custom.js"></script>
+
+  <script>
+    (function applyFacilityPointStyles() {
+      if (typeof map === "undefined" || typeof ol === "undefined") return;
+
+      const PUSKESMAS_FILL = "#2563eb";
+      const RUMAH_SAKIT_FILL = "#dc2626";
+
+      function makePointStyle(fillHex) {
+        return new ol.style.Style({
+          image: new ol.style.Circle({
+            radius: 6,
+            fill: new ol.style.Fill({ color: fillHex }),
+            stroke: new ol.style.Stroke({ color: "#ffffff", width: 1.8 })
+          })
+        });
+      }
+
+      const puskesmasStyle = makePointStyle(PUSKESMAS_FILL);
+      const rumahSakitStyle = makePointStyle(RUMAH_SAKIT_FILL);
+
+      function restyleFacilityLayers(collection) {
+        if (!collection || !collection.getArray) return;
+        collection.getArray().forEach(function (lyr) {
+          if (typeof lyr.getLayers === "function") {
+            restyleFacilityLayers(lyr.getLayers());
+            return;
+          }
+          const title = ((lyr.get && (lyr.get("title") || lyr.get("name"))) || "").toLowerCase();
+          if (title.indexOf("jangkauan") !== -1) return;
+
+          if (title.indexOf("puskesmas") !== -1 && typeof lyr.setStyle === "function") {
+            lyr.setStyle(puskesmasStyle);
+          } else if (
+            (title.indexOf("rumah_sakit") !== -1 || title.indexOf("rumah sakit") !== -1) &&
+            typeof lyr.setStyle === "function"
+          ) {
+            lyr.setStyle(rumahSakitStyle);
+          }
+        });
+      }
+
+      restyleFacilityLayers(map.getLayers());
+      setTimeout(function () {
+        restyleFacilityLayers(map.getLayers());
+        if (typeof map.render === "function") map.render();
+      }, 300);
+    })();
+  </script>
+
+  <script>
+    window.addEventListener("load", function () {
+      const curtain = document.getElementById("mapRevealCurtain");
+      const btnOpenMap = document.getElementById("btnOpenMapAnim");
+      const btnLobbySideInfo = document.getElementById("btnLobbySideInfo");
+      const btnMapSideInfo = document.getElementById("btn-map-side-info");
+      const sideDrawer = document.getElementById("sideInfoDrawer");
+      const btnCloseSideDrawer = document.getElementById("btnCloseSideDrawer");
+      const btnBackLobby = document.getElementById("btn-back-lobby");
+      const btnResetView = document.getElementById("btn-gps-reset-view");
+      const legendToggleBtn = document.getElementById("legend-toggle-btn");
+      const legendBody = document.getElementById("legend-body");
+      const coordBox = document.getElementById("cursor-coord-box");
+      const customScaleTarget = document.getElementById("custom-scale-bar");
+      let ran = false;
+      let lobbyHideTimer = null;
+
+      function setSideDrawerOpen(open) {
+        if (!sideDrawer) return;
+        sideDrawer.classList.toggle("open", open);
+        document.body.classList.toggle("side-info-open", open);
+        if (btnLobbySideInfo) btnLobbySideInfo.classList.toggle("active", open);
+        if (btnMapSideInfo) btnMapSideInfo.classList.toggle("active", open);
+
+        const isLobby = document.body.classList.contains("lobby-active");
+        if (open) {
+          fitOneSamarinda(700, "right-panel");
+        } else if (isLobby) {
+          fitOneSamarinda(700, "lobby");
+        } else {
+          fitOneSamarinda(700, "full");
+        }
+      }
+
+      if (btnLobbySideInfo) {
+        btnLobbySideInfo.addEventListener("click", function () {
+          setSideDrawerOpen(true);
+        });
+      }
+
+      if (btnMapSideInfo) {
+        btnMapSideInfo.addEventListener("click", function () {
+          setSideDrawerOpen(!sideDrawer.classList.contains("open"));
+        });
+      }
+
+      if (btnCloseSideDrawer) {
+        btnCloseSideDrawer.addEventListener("click", function () {
+          setSideDrawerOpen(false);
+        });
+      }
+
+      document.querySelectorAll(".side-tab-btn").forEach(function (tabBtn) {
+        tabBtn.addEventListener("click", function () {
+          const target = tabBtn.getAttribute("data-tab");
+          document.querySelectorAll(".side-tab-btn").forEach(function (b) {
+            b.classList.toggle("active", b === tabBtn);
+          });
+          document.querySelectorAll(".side-tab-panel").forEach(function (p) {
+            p.classList.toggle("active", p.id === "tab-" + target);
+          });
+        });
+      });
+
+      if (legendToggleBtn && legendBody) {
+        legendToggleBtn.addEventListener("click", function () {
+          const hidden = legendBody.style.display === "none";
+          legendBody.style.display = hidden ? "block" : "none";
+          legendToggleBtn.textContent = hidden ? "Perkecil" : "Buka";
+        });
+      }
+
+      function revealCurtain() {
+        if (!curtain) return;
+        curtain.style.opacity = "0";
+        setTimeout(function () {
+          curtain.style.display = "none";
+        }, 600);
+      }
+
+      function normalizeRangeKey(str) {
+        return str.replace(/\s+/g, "").replace(/,/g, ".");
+      }
+
+      function findContextUnit(el) {
+        let cur = el;
+        for (let depth = 0; depth < 12 && cur; depth++) {
+          const txt = (cur.textContent || "").toLowerCase();
+          if (txt.indexOf("jangkauan_waktu") !== -1 || txt.indexOf("jangkauan waktu") !== -1) {
+            return "waktu";
+          }
+          if (txt.indexOf("jangkauan_jarak") !== -1 || txt.indexOf("jangkauan jarak") !== -1) {
+            return "jarak";
+          }
+          cur = cur.parentElement;
+        }
+        return "";
+      }
+
+      function mapRangeToNewLabel(trimmed, kind) {
+        const key = normalizeRangeKey(trimmed);
+
+        if (kind === "jarak") {
+          if (key === "0-1") return "1 km";
+          if (key === "1-3") return "3 km";
+          if (key === "3-5") return "5 km";
+        }
+
+        if (kind === "waktu") {
+          if (key === "0-5") return "1 menit";
+          if (key === "5-10") return "10 menit";
+          if (key === "10-15") return "15 menit";
+        }
+
+        const parts = key.split("-").map(function (s) { return parseFloat(s); });
+        if (parts.length === 2 && !isNaN(parts[1])) {
+          if (kind === "jarak") {
+            if (parts[1] <= 1) return "1 km";
+            if (parts[1] <= 3) return "3 km";
+            return "5 km";
+          }
+          if (kind === "waktu") {
+            if (parts[1] <= 5) return "1 menit";
+            if (parts[1] <= 10) return "10 menit";
+            return "15 menit";
+          }
+        }
+
+        return trimmed;
+      }
+
+      function applyLegendUnits() {
+        const rootEl = document.querySelector(".layer-switcher") || document.body;
+        const rangeRegex = /^\s*(\d+(?:[.,]\d+)?\s*-\s*\d+(?:[.,]\d+)?)\s*$/;
+        const walker = document.createTreeWalker(rootEl, NodeFilter.SHOW_TEXT, null, false);
+        const textNodes = [];
+        let n;
+        while ((n = walker.nextNode())) {
+          textNodes.push(n);
+        }
+
+        textNodes.forEach(function (tn) {
+          const raw = tn.nodeValue || "";
+          const trimmed = raw.trim();
+          const match = trimmed.match(rangeRegex);
+          if (!match) return;
+
+          const rangePart = match[1];
+          const key = normalizeRangeKey(rangePart);
+          let kind = findContextUnit(tn.parentElement);
+
+          if (!kind) {
+            if (key === "0-1" || key === "1-3" || key === "3-5") {
+              kind = "jarak";
+            } else if (key === "0-5" || key === "5-10" || key === "10-15") {
+              kind = "waktu";
+            }
+          }
+
+          if (kind) {
+            const formatted = mapRangeToNewLabel(rangePart, kind);
+            if (formatted !== rangePart) {
+              tn.nodeValue = raw.replace(rangePart, formatted);
+            }
+          }
+        });
+      }
+
+      const unitTimer = setInterval(applyLegendUnits, 250);
+      setTimeout(function () {
+        applyLegendUnits();
+        clearInterval(unitTimer);
+      }, 4500);
+
+      document.addEventListener("click", function () {
+        setTimeout(applyLegendUnits, 60);
+      });
+
+      if (typeof map !== "undefined" && typeof ol !== "undefined") {
+        if (ol.control && ol.control.ScaleLine && typeof map.addControl === "function" && customScaleTarget) {
+          customScaleTarget.innerHTML = "";
+          map.addControl(new ol.control.ScaleLine({
+            units: "metric",
+            target: customScaleTarget
+          }));
+        }
+
+        if (coordBox && typeof map.on === "function") {
+          map.on("pointermove", function (evt) {
+            if (!evt || !evt.coordinate) return;
+            const lonLat = ol.proj.toLonLat(evt.coordinate);
+            if (!Array.isArray(lonLat) || lonLat.length < 2) return;
+            const lon = lonLat[0];
+            const lat = lonLat[1];
+            const ew = lon >= 0 ? "BT" : "BB";
+            const ns = lat >= 0 ? "LU" : "LS";
+            coordBox.textContent =
+              "Koordinat: " + Math.abs(lon).toFixed(4) + "° " + ew + ", " + Math.abs(lat).toFixed(4) + "° " + ns;
+          });
+        }
+      }
+
+      function getSamarindaExtentWithPadding() {
+        if (typeof map === "undefined" || typeof ol === "undefined") return null;
+
+        const layers = [];
+        collectVectors(map.getLayers(), layers);
+        for (let i = 0; i < layers.length; i++) {
+          const title = ((layers[i].get && (layers[i].get("title") || layers[i].get("name"))) || "").toLowerCase();
+          if (title.indexOf("batas_samarinda") !== -1 || title.indexOf("batas samarinda") !== -1) {
+            const src = layers[i].getSource && layers[i].getSource();
+            if (src && typeof src.getExtent === "function") {
+              const ext = src.getExtent();
+              if (ext && ext.every(function (v) { return isFinite(v); }) && !ol.extent.isEmpty(ext)) {
+                return ext;
+              }
+            }
+          }
+        }
+
+        return ol.proj.transformExtent([117.02, -0.62, 117.34, -0.36], "EPSG:4326", "EPSG:3857");
+      }
+
+      function fitOneSamarinda(durationMs, layoutMode) {
+        if (typeof map === "undefined" || !map.getView) return;
+        const ext = getSamarindaExtentWithPadding();
+        if (!ext) return;
+
+        const view = map.getView();
+        const isSmallScreen = window.innerWidth <= 980;
+        let pad = [48, 48, 48, 48];
+
+        if (isSmallScreen) {
+          pad = [36, 24, 36, 24];
+        } else if (layoutMode === "lobby" || layoutMode === true) {
+          pad = [48, 48, 48, 560];
+        } else if (layoutMode === "right-panel") {
+          pad = [48, 520, 48, 48];
+        }
+
+        view.cancelAnimations();
+        if (!durationMs) {
+          view.fit(ext, { padding: pad, maxZoom: 11.2, nearest: false });
+        } else {
+          view.fit(ext, {
+            padding: pad,
+            maxZoom: 11.2,
+            duration: durationMs,
+            easing: function (t) {
+              return 1 - Math.pow(1 - t, 3);
+            }
+          });
+        }
+      }
+
+      setTimeout(function () {
+        if (!ran) {
+          ran = true;
+          const isLobby = document.body.classList.contains("lobby-active");
+          fitOneSamarinda(0, isLobby ? "lobby" : "full");
+          revealCurtain();
+          applyLegendUnits();
+        }
+      }, 900);
+
+      if (btnOpenMap) {
+        btnOpenMap.addEventListener("click", function () {
+          if (lobbyHideTimer) {
+            clearTimeout(lobbyHideTimer);
+            lobbyHideTimer = null;
+          }
+
+          document.body.classList.remove("side-info-open");
+          document.body.classList.remove("lobby-active");
+          document.body.classList.add("lobby-leaving");
+          document.body.classList.add("map-opened");
+
+          if (sideDrawer) sideDrawer.classList.remove("open");
+          if (btnLobbySideInfo) btnLobbySideInfo.classList.remove("active");
+          if (btnMapSideInfo) btnMapSideInfo.classList.remove("active");
+
+          if (typeof map !== "undefined" && typeof map.updateSize === "function") {
+            map.updateSize();
+          }
+          fitOneSamarinda(1050, "full");
+
+          lobbyHideTimer = setTimeout(function () {
+            document.body.classList.remove("lobby-leaving");
+            if (typeof map !== "undefined" && typeof map.updateSize === "function") {
+              map.updateSize();
+            }
+            applyLegendUnits();
+          }, 460);
+        });
+      }
+
+      if (btnBackLobby) {
+        btnBackLobby.addEventListener("click", function () {
+          if (lobbyHideTimer) {
+            clearTimeout(lobbyHideTimer);
+            lobbyHideTimer = null;
+          }
+
+          document.body.classList.remove("side-info-open");
+          document.body.classList.remove("lobby-leaving");
+          document.body.classList.remove("map-opened");
+          document.body.classList.add("lobby-active");
+
+          if (sideDrawer) sideDrawer.classList.remove("open");
+          if (btnMapSideInfo) btnMapSideInfo.classList.remove("active");
+
+          fitOneSamarinda(650, "lobby");
+        });
+      }
+
+      if (btnResetView) {
+        btnResetView.addEventListener("click", function () {
+          fitOneSamarinda(700, "full");
+        });
+      }
+
+      if (typeof map !== "undefined" && typeof ol !== "undefined") {
+        const routeSource = new ol.source.Vector();
+        const gpsMarkerSource = new ol.source.Vector();
+
+        const routeVectorLayer = new ol.layer.Vector({
+          source: routeSource,
+          zIndex: 997,
+          style: new ol.style.Style({
+            stroke: new ol.style.Stroke({
+              color: "#10b981",
+              width: 5
+            })
+          })
+        });
+
+        const gpsMarkerLayer = new ol.layer.Vector({
+          source: gpsMarkerSource,
+          zIndex: 998,
+          style: function (feature) {
+            if (feature.get("isAccuracy")) {
+              return new ol.style.Style({
+                fill: new ol.style.Fill({ color: "rgba(37, 99, 235, 0.14)" }),
+                stroke: new ol.style.Stroke({ color: "rgba(37, 99, 235, 0.65)", width: 1.5 })
+              });
+            }
+            const kind = feature.get("kind");
+            if (kind === "dest") {
+              return new ol.style.Style({
+                image: new ol.style.Circle({
+                  radius: 9,
+                  fill: new ol.style.Fill({ color: "#dc2626" }),
+                  stroke: new ol.style.Stroke({ color: "#ffffff", width: 2.5 })
+                }),
+                text: new ol.style.Text({
+                  text: feature.get("label") || "Faskes Tujuan",
+                  offsetY: -18,
+                  font: "bold 12px Segoe UI, sans-serif",
+                  fill: new ol.style.Fill({ color: "#991b1b" }),
+                  stroke: new ol.style.Stroke({ color: "#ffffff", width: 3 })
+                })
+              });
+            }
+            return new ol.style.Style({
+              image: new ol.style.Circle({
+                radius: 8,
+                fill: new ol.style.Fill({ color: "#2563eb" }),
+                stroke: new ol.style.Stroke({ color: "#ffffff", width: 2.5 })
+              }),
+              text: new ol.style.Text({
+                text: kind === "gps" ? "Lokasi GPS Saya" : "Titik Awal",
+                offsetY: -16,
+                font: "bold 12px Segoe UI, sans-serif",
+                fill: new ol.style.Fill({ color: "#1e3a8a" }),
+                stroke: new ol.style.Stroke({ color: "#ffffff", width: 3 })
+              })
+            });
+          }
+        });
+
+        map.addLayer(routeVectorLayer);
+        map.addLayer(gpsMarkerLayer);
+
+        const btnGps = document.getElementById("btn-gps-locate");
+        const btnClear = document.getElementById("btn-gps-clear");
+        const btnMin = document.getElementById("gps-minimize-btn");
+        const panelBody = document.getElementById("gps-panel-body");
+        const criteriaSelect = document.getElementById("gps-criteria");
+        const filterSelect = document.getElementById("gps-faskes-filter");
+        const speedSelect = document.getElementById("gps-speed");
+        const statusMsg = document.getElementById("gps-status-msg");
+        const summaryBox = document.getElementById("gps-route-summary");
+
+        let lastOrigin = null;
+        let lastKind = "gps";
+        let lastAcc = null;
+        let graphCache = null;
+
+        btnMin.addEventListener("click", function () {
+          const isHidden = panelBody.style.display === "none";
+          panelBody.style.display = isHidden ? "block" : "none";
+          btnMin.textContent = isHidden ? "Perkecil" : "Buka";
+        });
+
+        class TinyHeap {
+          constructor() { this.items = []; }
+          push(item) {
+            this.items.push(item);
+            let i = this.items.length - 1;
+            while (i > 0) {
+              const p = (i - 1) >> 1;
+              if (this.items[p].cost <= this.items[i].cost) break;
+              const tmp = this.items[p];
+              this.items[p] = this.items[i];
+              this.items[i] = tmp;
+              i = p;
+            }
+          }
+          pop() {
+            if (!this.items.length) return null;
+            const top = this.items[0];
+            const last = this.items.pop();
+            if (this.items.length) {
+              this.items[0] = last;
+              let i = 0;
+              const len = this.items.length;
+              while (true) {
+                let l = (i << 1) + 1;
+                let r = l + 1;
+                let smallest = i;
+                if (l < len && this.items[l].cost < this.items[smallest].cost) smallest = l;
+                if (r < len && this.items[r].cost < this.items[smallest].cost) smallest = r;
+                if (smallest === i) break;
+                const tmp = this.items[i];
+                this.items[i] = this.items[smallest];
+                this.items[smallest] = tmp;
+                i = smallest;
+              }
+            }
+            return top;
+          }
+          get size() { return this.items.length; }
+        }
+
+        function collectVectors(collection, list) {
+          if (!collection || !collection.getArray) return;
+          collection.getArray().forEach(function (lyr) {
+            if (lyr === routeVectorLayer || lyr === gpsMarkerLayer) return;
+            if (typeof lyr.getLayers === "function") {
+              collectVectors(lyr.getLayers(), list);
+            } else if (typeof lyr.getSource === "function" && lyr.getSource()) {
+              list.push(lyr);
+            }
+          });
+        }
+
+        function getFacilityName(feat, fallback, idx) {
+          const p = feat.getProperties();
+          const keys = ["NAMOBJ", "Nama", "NAMA", "name", "NAME", "Nama_RS", "Puskesmas", "REMARK"];
+          for (let i = 0; i < keys.length; i++) {
+            const val = p[keys[i]];
+            if (val !== undefined && val !== null && String(val).trim() !== "" && String(val) !== "0") {
+              return String(val).trim();
+            }
+          }
+          for (const k in p) {
+            if (k === "geometry") continue;
+            const v = p[k];
+            if (typeof v === "string" && v.trim().length > 2 && !/^\d+(\.\d+)?$/.test(v.trim())) {
+              return v.trim();
+            }
+          }
+          return fallback + " #" + (idx + 1);
+        }
+
+        function getAllFacilities(filterType) {
+          const layers = [];
+          collectVectors(map.getLayers(), layers);
+          const result = [];
+
+          layers.forEach(function (lyr) {
+            const title = ((lyr.get && (lyr.get("title") || lyr.get("name"))) || "").toLowerCase();
+            if (title.indexOf("jangkauan") !== -1) return;
+
+            const isRS = title.indexOf("rumah_sakit") !== -1 || title.indexOf("rumah sakit") !== -1;
+            const isPkm = title.indexOf("puskesmas") !== -1;
+            if (!isRS && !isPkm) return;
+            if (filterType === "rs" && !isRS) return;
+            if (filterType === "puskesmas" && !isPkm) return;
+
+            const src = lyr.getSource && lyr.getSource();
+            if (!src || !src.getFeatures) return;
+
+            src.getFeatures().forEach(function (f, idx) {
+              const g = f.getGeometry();
+              if (!g) return;
+              const coords = g.getType() === "Point"
+                ? [g.getCoordinates()]
+                : (g.getType() === "MultiPoint" ? g.getCoordinates() : [ol.extent.getCenter(g.getExtent())]);
+              const baseName = getFacilityName(f, isRS ? "Rumah Sakit" : "Puskesmas", idx);
+
+              coords.forEach(function (c, cIdx) {
+                if (!Array.isArray(c) || c.length < 2) return;
+                result.push({
+                  coord: c,
+                  jenis: isRS ? "Rumah Sakit" : "Puskesmas",
+                  nama: coords.length > 1 ? (baseName + " (" + (cIdx + 1) + ")") : baseName
+                });
+              });
+            });
+          });
+
+          return result;
+        }
+
+        function distMeters(c1, c2) {
+          return ol.sphere.getDistance(ol.proj.toLonLat(c1), ol.proj.toLonLat(c2));
+        }
+
+        function nodeKey(c) {
+          return (Math.round(c[0] / 5) * 5) + "," + (Math.round(c[1] / 5) * 5);
+        }
+
+        function buildRoadNetwork(defaultKmh) {
+          const layers = [];
+          collectVectors(map.getLayers(), layers);
+          const nodes = new Map();
+
+          layers.forEach(function (lyr) {
+            const title = ((lyr.get && (lyr.get("title") || lyr.get("name"))) || "").toLowerCase();
+            if (title.indexOf("jalan") === -1) return;
+            const src = lyr.getSource && lyr.getSource();
+            if (!src || !src.getFeatures) return;
+
+            src.getFeatures().forEach(function (f) {
+              const g = f.getGeometry();
+              if (!g) return;
+              const t = g.getType();
+              if (t !== "LineString" && t !== "MultiLineString") return;
+
+              const props = f.getProperties();
+              const rawSpd = parseFloat(props.Kecepatan || props.KECEPATAN || props.speed || props.SPEED);
+              const kmh = (!isNaN(rawSpd) && rawSpd > 0 && rawSpd <= 150) ? rawSpd : defaultKmh;
+              const mps = (kmh * 1000) / 3600;
+
+              const lines = t === "MultiLineString" ? g.getCoordinates() : [g.getCoordinates()];
+              lines.forEach(function (pts) {
+                for (let i = 0; i < pts.length - 1; i++) {
+                  const a = pts[i];
+                  const b = pts[i + 1];
+                  const d = distMeters(a, b);
+                  if (d <= 0.1) continue;
+                  const sec = d / mps;
+                  const kA = nodeKey(a);
+                  const kB = nodeKey(b);
+                  if (!nodes.has(kA)) nodes.set(kA, { key: kA, coord: a, edges: [] });
+                  if (!nodes.has(kB)) nodes.set(kB, { key: kB, coord: b, edges: [] });
+                  nodes.get(kA).edges.push({ to: kB, dist: d, sec: sec });
+                  nodes.get(kB).edges.push({ to: kA, dist: d, sec: sec });
+                }
+              });
+            });
+          });
+
+          return nodes;
+        }
+
+        function nearestRoadNode(nodes, pt) {
+          let best = null;
+          let bestSq = Infinity;
+          nodes.forEach(function (n) {
+            const dx = n.coord[0] - pt[0];
+            const dy = n.coord[1] - pt[1];
+            const sq = dx * dx + dy * dy;
+            if (sq < bestSq) {
+              bestSq = sq;
+              best = n;
+            }
+          });
+          return best;
+        }
+
+        function shortestPathMap(nodes, startKey, mode, targetKeysSet) {
+          const costMap = new Map();
+          const distMap = new Map();
+          const timeMap = new Map();
+          const prevMap = new Map();
+          const heap = new TinyHeap();
+          let remainingTargets = targetKeysSet ? targetKeysSet.size : 0;
+
+          costMap.set(startKey, 0);
+          distMap.set(startKey, 0);
+          timeMap.set(startKey, 0);
+          heap.push({ key: startKey, cost: 0 });
+
+          while (heap.size > 0) {
+            const cur = heap.pop();
+            const bestSoFar = costMap.get(cur.key);
+            if (bestSoFar === undefined || cur.cost > bestSoFar) continue;
+
+            if (targetKeysSet && targetKeysSet.has(cur.key)) {
+              targetKeysSet.delete(cur.key);
+              remainingTargets--;
+              if (remainingTargets <= 0) break;
+            }
+
+            const node = nodes.get(cur.key);
+            if (!node) continue;
+
+            for (let i = 0; i < node.edges.length; i++) {
+              const e = node.edges[i];
+              const stepW = mode === "nearest" ? e.dist : e.sec;
+              const nextCost = cur.cost + stepW;
+              const oldCost = costMap.get(e.to);
+              if (oldCost === undefined || nextCost < oldCost) {
+                costMap.set(e.to, nextCost);
+                distMap.set(e.to, (distMap.get(cur.key) || 0) + e.dist);
+                timeMap.set(e.to, (timeMap.get(cur.key) || 0) + e.sec);
+                prevMap.set(e.to, cur.key);
+                heap.push({ key: e.to, cost: nextCost });
+              }
+            }
+          }
+
+          return { distMap: distMap, timeMap: timeMap, prevMap: prevMap };
+        }
+
+        function fmtJarak(m) {
+          return m >= 1000 ? (m / 1000).toFixed(2) + " km" : Math.round(m) + " m";
+        }
+
+        function fmtWaktu(sec) {
+          if (sec < 60) return Math.max(1, Math.round(sec)) + " detik";
+          const mnt = Math.round(sec / 60);
+          if (mnt < 60) return mnt + " menit";
+          return Math.floor(mnt / 60) + " jam " + (mnt % 60) + " menit";
+        }
+
+        function runRouteSearch(origin3857, kind, accMeters) {
+          lastOrigin = origin3857;
+          lastKind = kind;
+          lastAcc = accMeters;
+
+          routeSource.clear();
+          gpsMarkerSource.clear();
+          summaryBox.style.display = "none";
+
+          if (kind === "gps" && typeof accMeters === "number" && accMeters > 0) {
+            const mpu = map.getView().getProjection().getMetersPerUnit() || 1;
+            gpsMarkerSource.addFeature(new ol.Feature({
+              geometry: new ol.geom.Circle(origin3857, accMeters / mpu),
+              isAccuracy: true
+            }));
+          }
+
+          gpsMarkerSource.addFeature(new ol.Feature({
+            geometry: new ol.geom.Point(origin3857),
+            kind: kind,
+            isAccuracy: false
+          }));
+
+          statusMsg.textContent = "Menghitung jalur faskes...";
+
+          setTimeout(function () {
+            const mode = criteriaSelect.value || "fastest";
+            const filterVal = filterSelect.value || "all";
+            const defaultKmh = parseFloat(speedSelect.value) || 40;
+            const mps = (defaultKmh * 1000) / 3600;
+
+            const facilities = getAllFacilities(filterVal);
+            if (!facilities.length) {
+              statusMsg.textContent = "Layer fasilitas kesehatan tidak ditemukan.";
+              return;
+            }
+
+            if (!graphCache || graphCache.kmh !== defaultKmh) {
+              graphCache = { kmh: defaultKmh, nodes: buildRoadNetwork(defaultKmh) };
+            }
+
+            const nodes = graphCache.nodes;
+            let best = null;
+            let bestScore = Infinity;
+            let usedDirect = false;
+
+            if (nodes && nodes.size > 0) {
+              const startNode = nearestRoadNode(nodes, origin3857);
+              if (startNode) {
+                const targetKeys = new Set();
+                const facWithNode = facilities.map(function (fac) {
+                  const dn = nearestRoadNode(nodes, fac.coord);
+                  if (dn) targetKeys.add(dn.key);
+                  return { fac: fac, destNode: dn };
+                });
+
+                const sp = shortestPathMap(nodes, startNode.key, mode, targetKeys);
+                const connStartDist = distMeters(origin3857, startNode.coord);
+                const connStartSec = connStartDist / mps;
+
+                facWithNode.forEach(function (item) {
+                  if (!item.destNode) return;
+                  const netDist = sp.distMap.get(item.destNode.key);
+                  const netSec = sp.timeMap.get(item.destNode.key);
+                  if (netDist === undefined || netSec === undefined) return;
+
+                  const connEndDist = distMeters(item.destNode.coord, item.fac.coord);
+                  const connEndSec = connEndDist / mps;
+
+                  const totalDist = connStartDist + netDist + connEndDist;
+                  const totalSec = connStartSec + netSec + connEndSec;
+                  const score = mode === "nearest" ? totalDist : totalSec;
+
+                  if (score < bestScore) {
+                    bestScore = score;
+                    const coords = [item.fac.coord];
+                    let k = item.destNode.key;
+                    const guard = new Set();
+                    while (k && !guard.has(k)) {
+                      guard.add(k);
+                      const n = nodes.get(k);
+                      if (n && n.coord) coords.push(n.coord);
+                      k = sp.prevMap.get(k);
+                    }
+                    coords.push(origin3857);
+                    coords.reverse();
+
+                    best = { fac: item.fac, dist: totalDist, sec: totalSec, coords: coords };
+                  }
+                });
+              }
+            }
+
+            if (!best) {
+              usedDirect = true;
+              facilities.forEach(function (fac) {
+                const d = distMeters(origin3857, fac.coord);
+                const s = d / mps;
+                const sc = mode === "nearest" ? d : s;
+                if (sc < bestScore) {
+                  bestScore = sc;
+                  best = { fac: fac, dist: d, sec: s, coords: [origin3857, fac.coord] };
+                }
+              });
+            }
+
+            if (!best) {
+              statusMsg.textContent = "Jalur ke faskes belum dapat dihitung.";
+              return;
+            }
+
+            routeSource.addFeature(new ol.Feature({
+              geometry: new ol.geom.LineString(best.coords)
+            }));
+
+            gpsMarkerSource.addFeature(new ol.Feature({
+              geometry: new ol.geom.Point(best.fac.coord),
+              kind: "dest",
+              label: best.fac.nama,
+              isAccuracy: false
+            }));
+
+            const modeLabel = mode === "nearest" ? "Terdekat" : "Tercepat";
+            const gpsNote = (kind === "gps" && typeof accMeters === "number")
+              ? " • GPS ±" + Math.round(accMeters) + " m"
+              : "";
+            const directNote = usedDirect
+              ? "<br><span style='color:#fde68a;font-size:11px;'>*Garis langsung (graf jalan tidak terhubung).</span>"
+              : "";
+
+            statusMsg.textContent = "Jalur " + modeLabel.toLowerCase() + " ditemukan" + gpsNote + ".";
+            summaryBox.style.display = "block";
+            summaryBox.innerHTML =
+              "Tujuan: <b>" + best.fac.nama + "</b> (" + best.fac.jenis + ")<br>" +
+              "Kriteria: <b>" + modeLabel + "</b><br>" +
+              "Estimasi Waktu: <b>" + fmtWaktu(best.sec) + "</b><br>" +
+              "Jarak Tempuh: <b>" + fmtJarak(best.dist) + "</b>" +
+              directNote;
+          }, 25);
+        }
+
+        btnGps.addEventListener("click", function () {
+          if (!navigator.geolocation) {
+            statusMsg.textContent = "Browser tidak mendukung GPS.";
+            return;
+          }
+
+          btnGps.textContent = "⏳ Mencari GPS...";
+          btnGps.classList.add("tracking");
+          statusMsg.textContent = "Mengambil koordinat GPS Anda...";
+
+          navigator.geolocation.getCurrentPosition(
+            function (pos) {
+              const lon = pos.coords.longitude;
+              const lat = pos.coords.latitude;
+              const acc = pos.coords.accuracy;
+              const coord3857 = ol.proj.fromLonLat([lon, lat]);
+
+              btnGps.textContent = "📍 Lokasi Saya";
+              btnGps.classList.remove("tracking");
+
+              map.getView().animate({
+                center: coord3857,
+                zoom: Math.max(map.getView().getZoom() || 13, 14),
+                duration: 700
+              });
+
+              runRouteSearch(coord3857, "gps", acc);
+            },
+            function (err) {
+              btnGps.textContent = "📍 Lokasi Saya";
+              btnGps.classList.remove("tracking");
+              let msg = "GPS gagal diakses. ";
+              if (err && err.code === 1) msg += "Izin lokasi ditolak.";
+              else if (err && err.code === 2) msg += "Sinyal GPS tidak tersedia.";
+              else if (err && err.code === 3) msg += "Waktu habis saat mencari GPS.";
+              else msg += "Pastikan dibuka lewat HTTPS atau klik titik di peta.";
+              statusMsg.textContent = msg;
+            },
+            { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+          );
+        });
+
+        map.on("singleclick", function (evt) {
+          if (!document.body.classList.contains("lobby-active") && evt.coordinate) {
+            runRouteSearch(evt.coordinate, "click", null);
+          }
+        });
+
+        criteriaSelect.addEventListener("change", function () {
+          if (lastOrigin) runRouteSearch(lastOrigin, lastKind, lastAcc);
+        });
+
+        filterSelect.addEventListener("change", function () {
+          if (lastOrigin) runRouteSearch(lastOrigin, lastKind, lastAcc);
+        });
+
+        speedSelect.addEventListener("change", function () {
+          graphCache = null;
+          if (lastOrigin) runRouteSearch(lastOrigin, lastKind, lastAcc);
+        });
+
+        btnClear.addEventListener("click", function () {
+          lastOrigin = null;
+          lastAcc = null;
+          routeSource.clear();
+          gpsMarkerSource.clear();
+          summaryBox.style.display = "none";
+          statusMsg.innerHTML = "Klik <b>Lokasi Saya</b> untuk memakai GPS, atau klik sembarang titik di peta untuk mencari rute.";
+        });
+      }
+    });
+  </script>
+</body>
+</html>
