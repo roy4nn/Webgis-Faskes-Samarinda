@@ -905,12 +905,45 @@
       }
       #custom-scale-bar,
       #cursor-coord-box {
-        display: none;
+        display: none !important;
+      }
+      #gps-route-panel {
+        bottom: 12px !important;
+        left: 10px !important;
+        right: 10px !important;
+        width: auto !important;
+        max-width: none !important;
+        padding: 9px 11px !important;
+        font-size: 11.5px !important;
+      }
+      #gps-route-panel .gps-field {
+        margin-bottom: 5px !important;
+      }
+      #gps-route-panel .gps-field select {
+        padding: 5px 7px !important;
+        font-size: 11.5px !important;
+      }
+      #gps-status-msg,
+      #gps-route-summary {
+        font-size: 11px !important;
       }
       #custom-legend-box {
-        bottom: 92px;
-        right: 12px;
-        width: 195px;
+        top: 62px !important;
+        bottom: auto !important;
+        right: 10px !important;
+        left: auto !important;
+        width: auto !important;
+        max-width: 165px !important;
+        padding: 8px 10px !important;
+        font-size: 11px !important;
+      }
+      #custom-legend-box .legend-header {
+        margin-bottom: 4px;
+        gap: 6px;
+        font-size: 11.5px;
+      }
+      .ol-attribution {
+        display: none !important;
       }
     }
   </style>
@@ -1265,6 +1298,12 @@
       const customScaleTarget = document.getElementById("custom-scale-bar");
       let ran = false;
       let lobbyHideTimer = null;
+
+      /* Otomatis perkecil Legenda hanya di layar HP */
+      if (window.innerWidth <= 768 && legendBody && legendToggleBtn) {
+        legendBody.style.display = "none";
+        legendToggleBtn.textContent = "Buka";
+      }
 
       function setSideDrawerOpen(open) {
         if (!sideDrawer) return;
