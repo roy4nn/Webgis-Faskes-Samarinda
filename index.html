@@ -1056,7 +1056,7 @@
         </div>
         <div class="info-row">
           <div class="info-label">Layer &amp; Data</div>
-          <div class="info-value">Batas administrasi Kota Samarinda, jaringan jalan, titik Puskesmas dan Rumah Sakit, serta zona jangkauan jarak (1 km, 3 km, 5 km) dan waktu tempuh (5 menit, 10 menit, 15 menit).</div>
+          <div class="info-value">Batas administrasi Kota Samarinda, jaringan jalan, titik Puskesmas dan Rumah Sakit, serta zona jangkauan jarak (1 km, 3 km, 5 km) dan waktu tempuh (1 menit, 10 menit, 15 menit).</div>
         </div>
         <div class="info-row">
           <div class="info-label">Metode &amp; Fitur</div>
@@ -1204,7 +1204,7 @@
       <div class="legend-group-title">Jangkauan Waktu</div>
       <div class="legend-item">
         <span class="legend-swatch" style="background:#2ea86e;"></span>
-        <span>5 menit</span>
+        <span>1 menit</span>
       </div>
       <div class="legend-item">
         <span class="legend-swatch" style="background:#f5c85c;"></span>
@@ -1397,7 +1397,7 @@
         }
 
         if (kind === "waktu") {
-          if (key === "0-5") return "5 menit";
+          if (key === "0-5") return "1 menit";
           if (key === "5-10") return "10 menit";
           if (key === "10-15") return "15 menit";
         }
@@ -1410,7 +1410,7 @@
             return "5 km";
           }
           if (kind === "waktu") {
-            if (parts[1] <= 5) return "5 menit";
+            if (parts[1] <= 5) return "1 menit";
             if (parts[1] <= 10) return "10 menit";
             return "15 menit";
           }
